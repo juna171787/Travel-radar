@@ -327,7 +327,7 @@
           <p class="brand-sub" id="heroSub">ICN → UKB · 2027-03-08 ~ 03-13 · 2명</p>
         </div>
       </div>
-      <span class="edit-pill" style="cursor:default">아사남 여행 레이더</span>
+      <button type="button" class="edit-pill" id="toggleFormBtn" style="background:#0F172A;color:#fff;border:none;cursor:pointer">조건 변경</button>
     </div>
 
     <div class="kpi-grid">
@@ -343,16 +343,21 @@
       </div>
     </div>
 
-    <div class="action-row" style="grid-template-columns:1fr"><div class="btn-soft watch-on" style="cursor:default">2026-12-28 실조회 기준 · 30분마다 최저가 확인</div></div>
+    <div class="action-row" style="grid-template-columns:1fr"><div class="btn-soft watch-on" style="cursor:default">고베 실조회 완료 · 마닐라 곧 추가 · 원하는 도시로 조건 변경 가능</div></div>
 
     <!-- Collapsible Edit Form -->
     <div class="form-box" id="formBox">
       <div class="chip-row" id="presetChips">
-        <button type="button" class="chip" data-dest="고베">고베</button>
+        <button type="button" class="chip" data-dest="고베">고베 ✅</button>
         <button type="button" class="chip" data-dest="오사카">오사카</button>
         <button type="button" class="chip" data-dest="도쿄">도쿄</button>
         <button type="button" class="chip" data-dest="후쿠오카">후쿠오카</button>
         <button type="button" class="chip" data-dest="다낭">다낭</button>
+        <button type="button" class="chip" data-dest="마닐라">마닐라</button>
+        <button type="button" class="chip" data-dest="방콕">방콕</button>
+        <button type="button" class="chip" data-dest="타이베이">타이베이</button>
+        <button type="button" class="chip" data-dest="싱가포르">싱가포르</button>
+        <button type="button" class="chip" data-dest="제주">제주</button>
       </div>
       <div class="field-grid">
         <div class="field"><label for="destInput">목적지</label><input id="destInput" placeholder="예: 고베"></div>
@@ -739,10 +744,87 @@ function getLive() {
   } catch { return DEFAULT_LIVE; }
 }
 
+
+const AIRPORT_MAP = {
+  "고베":"UKB","오사카":"KIX","도쿄":"NRT","후쿠오카":"FUK","다낭":"DAD",
+  "마닐라":"MNL","방콕":"BKK","타이베이":"TPE","싱가포르":"SIN","제주":"CJU",
+  "나트랑":"CXR","세부":"CEB","오키나와":"OKA","삿포로":"CTS","홍콩":"HKG","교토":"KIX"
+};
+const CACHED_CITIES = new Set(["고베"]);
+function resolveCode(dest) {
+  const k = (dest || "").trim();
+  return AIRPORT_MAP[k] || k;
+}
+function updateCityVisibility() {
+  const dest = state.dest.trim();
+  const isCached = CACHED_CITIES.has(dest);
+  const d = encodeURIComponent(dest);
+  const code = resolveCode(dest);
+  const s = state.startDate, e = state.endDate, p = state.pax;
+
+  const gUrl = `https://www.google.com/travel/flights?hl=ko&gl=KR&curr=KRW&q=${encodeURIComponent(state.origin + " to " + code + " " + s + " to " + e)}`;
+  const nUrl = `https://flight.naver.com/flights/international/${encodeURIComponent(state.origin)}-${encodeURIComponent(code)}-${s.replace(/-/g,"")}/${encodeURIComponent(code)}-${encodeURIComponent(state.origin)}-${e.replace(/-/g,"")}?adult=${p}&fareType=Y`;
+  const fLinks = document.querySelectorAll("#panel-flights .links a");
+  if (fLinks[0]) fLinks[0].href = nUrl;
+  if (fLinks[2]) fLinks[2].href = gUrl;
+
+  const panels = [
+    { id: "panel-hotels", html: `<div style="padding:14px;border-radius:14px;background:#F1F5F9;margin-bottom:12px;font-size:13px;line-height:1.6"><strong>${dest}</strong> 숙소 실조회 리스트는 준비 중이에요.<br>아래 제휴 버튼으로 이동한 뒤 <strong>${dest} · ${s}~${e} · ${p}명</strong>을 검색하세요!<br><button type="button" class="copy-mini" style="margin-top:8px" data-dyn-copy="${dest} 호텔">검색어 복사</button></div>` },
+    { id: "panel-food", html: `<div style="padding:14px;border-radius:14px;background:#F1F5F9;margin-bottom:12px;font-size:13px;line-height:1.6"><strong>${dest}</strong> 예약 맛집은 아래에서 바로 확인하세요!<div class="links" style="margin-top:10px"><a class="link-btn" target="_blank" rel="noopener" href="https://www.tripadvisor.co.kr/Search?q=${d}%20맛집">트립어드바이저 <span>›</span></a><a class="link-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${d}%20맛집">구글 지도 <span>›</span></a></div></div>` },
+    { id: "panel-tours", html: `<div style="padding:14px;border-radius:14px;background:#F1F5F9;margin-bottom:12px;font-size:13px;line-height:1.6"><strong>${dest}</strong> 투어·입장권·eSIM은 아래 제휴 버튼으로 바로 이동하세요!<br><button type="button" class="copy-mini" style="margin-top:8px" data-dyn-copy="${dest} 투어">검색어 복사</button></div>` },
+    { id: "panel-hype", html: `<div style="padding:14px;border-radius:14px;background:#F1F5F9;margin-bottom:12px;font-size:13px;line-height:1.6"><strong>${dest}</strong> 최신 여행 쇼츠를 바로 열어 보세요!<div class="links" style="margin-top:10px"><a class="link-btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${d}%20여행%20shorts">유튜브 쇼츠 <span>›</span></a><a class="link-btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${d}%20맛집%20shorts">맛집 쇼츠 <span>›</span></a></div></div>` },
+  ];
+  panels.forEach(pinfo => {
+    const el = document.getElementById(pinfo.id);
+    if (!el) return;
+    let banner = el.querySelector(".dyn-city-banner");
+    if (isCached) {
+      if (banner) banner.remove();
+      el.querySelectorAll(".sec-head, .list-card, .sub-head, .item-grid, .hype-grid, .esim-card, .card-list").forEach(x => x.style.display = "");
+    } else {
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.className = "dyn-city-banner";
+        el.insertBefore(banner, el.firstChild);
+      }
+      banner.innerHTML = pinfo.html;
+      el.querySelectorAll(".sec-head, .list-card, .sub-head, .item-grid, .hype-grid, .esim-card, .card-list").forEach(x => x.style.display = "none");
+      banner.querySelectorAll("[data-dyn-copy]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const t = btn.getAttribute("data-dyn-copy");
+          try { await navigator.clipboard.writeText(t); } catch {}
+          showToast("복사됨: " + t);
+        });
+      });
+    }
+  });
+
+  const fc = document.getElementById("chartScroll");
+  const ft = document.getElementById("topChips");
+  const fd = document.getElementById("flightDetail");
+  const fl = document.querySelector("#panel-flights .legend");
+  if (!isCached) {
+    if (fc) fc.style.display = "none";
+    if (ft) ft.style.display = "none";
+    if (fl) fl.style.display = "none";
+    if (fd) fd.innerHTML = `<div style="font-size:13px;line-height:1.6;color:#334155"><strong>${dest} (${state.origin} → ${code})</strong> ±14일 실조회 캐시는 준비 전이에요.<br>아래 <strong>네이버 · 트립닷컴 · 구글</strong> 버튼을 누르면 해당 날짜·인원으로 실시간 최저가가 바로 열려요!</div>`;
+    document.getElementById("kpiBestPrice").textContent = "실시간 조회";
+    document.getElementById("kpiBestSub").textContent = dest + " (" + code + ")";
+    document.getElementById("kpiTotalLabel").textContent = "선택 일정";
+    document.getElementById("kpiTotalPrice").textContent = p + "명 기준";
+    document.getElementById("kpiBaseSub").textContent = s.slice(5) + " ~ " + e.slice(5);
+  } else {
+    if (fc) fc.style.display = "";
+    if (ft) ft.style.display = "";
+    if (fl) fl.style.display = "";
+    document.getElementById("kpiTotalLabel").textContent = p + "인 최저 항공 합계";
+  }
+}
+
 function renderAll() {
   const live = getLive();
   const data = (live && live.dest === state.dest) ? live : live;
-  const code = (data && data.code) ? data.code : "UKB";
+  const code = resolveCode(state.dest);
 
   document.getElementById("heroTitle").textContent = `${state.dest} 여행 레이더`;
   document.getElementById("heroSub").textContent = `${state.origin} → ${code} · ${state.startDate.slice(5)} ~ ${state.endDate.slice(5)} · 성인 ${state.pax}명`;
@@ -791,7 +873,8 @@ function renderAll() {
     b.type = "button";
     b.className = "top3-chip";
     b.textContent = `${i + 1}위 ${addDays(state.startDate, it.delta)} · ${shortWon(it.price)}`;
-    b.addEventListener("click", () => { state.selectedDelta = it.delta; renderFlights(list, baseItem, minP, maxP, data.updated); });
+    b.addEventListener("click", () => { state.selectedDelta = it.delta; renderFlights(list, baseItem, minP, maxP, data.updated);
+  updateCityVisibility(); });
     t3El.appendChild(b);
   });
 
@@ -842,7 +925,15 @@ function renderFlights(list, baseItem, minP, maxP, updatedText) {
 }
 
 const tfb = document.getElementById("toggleFormBtn"); if (tfb) tfb.addEventListener("click", () => {
-  document.getElementById("formBox").classList.toggle("open");
+  const fb = document.getElementById("formBox");
+  fb.classList.toggle("open");
+  if (fb.classList.contains("open")) {
+    document.getElementById("destInput").value = state.dest;
+    document.getElementById("originInput").value = state.origin;
+    document.getElementById("startInput").value = state.startDate;
+    document.getElementById("endInput").value = state.endDate;
+    document.getElementById("paxInput").value = String(state.pax);
+  }
 });
 document.querySelectorAll(".tab").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -853,7 +944,11 @@ document.querySelectorAll(".tab").forEach(btn => {
   });
 });
 document.querySelectorAll("#presetChips .chip").forEach(b => {
-  b.addEventListener("click", () => { document.getElementById("destInput").value = b.dataset.dest; });
+  b.addEventListener("click", () => {
+    document.getElementById("destInput").value = b.dataset.dest;
+    document.querySelectorAll("#presetChips .chip").forEach(x => x.style.background = "");
+    b.style.background = "#DBEAFE";
+  });
 });
 const sb = document.getElementById("saveBtn"); if (sb) sb.addEventListener("click", () => {
   state.dest = document.getElementById("destInput").value.trim() || state.dest;
@@ -863,7 +958,7 @@ const sb = document.getElementById("saveBtn"); if (sb) sb.addEventListener("clic
   state.pax = Number(document.getElementById("paxInput").value) || 2;
   save("dest", state.dest); save("origin", state.origin); save("startDate", state.startDate); save("endDate", state.endDate); save("pax", state.pax);
   const m = document.getElementById("saveMsg");
-  m.textContent = "저장됐어요! 「새로 검색」을 눌러 갱신하세요.";
+  m.textContent = state.dest + " 조건으로 즉시 전환했어요!";
   setTimeout(() => { m.textContent = ""; document.getElementById("formBox").classList.remove("open"); }, 1200);
   renderAll();
 });
