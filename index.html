@@ -866,6 +866,9 @@ const sb = document.getElementById("saveBtn"); if (sb) sb.addEventListener("clic
   m.textContent = "저장됐어요! 「새로 검색」을 눌러 갱신하세요.";
   setTimeout(() => { m.textContent = ""; document.getElementById("formBox").classList.remove("open"); }, 1200);
   renderAll();
+});
+
+renderAll();
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -889,10 +892,6 @@ document.querySelectorAll("[data-copy]").forEach(btn => {
     }
   });
 });
-
-});
-
-renderAll();
 </script>
 </body>
 </html>
