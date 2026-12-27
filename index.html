@@ -1485,13 +1485,13 @@ const sb = document.getElementById("saveBtn"); if (sb) sb.addEventListener("clic
   const m = document.getElementById("saveMsg");
   m.textContent = state.dest + " 조건으로 즉시 전환했어요!";
   setTimeout(() => { m.textContent = ""; document.getElementById("formBox").classList.remove("open"); }, 1200);
-  try {
+  renderAll();
+});
+
+try {
   const _qc = new URL(window.location.href).searchParams.get("city");
   if (_qc && _qc.trim()) { state.dest = _qc.trim(); }
 } catch {}
-renderAll();
-});
-
 renderAll();
 
 function showToast(msg) {
