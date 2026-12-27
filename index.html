@@ -892,7 +892,7 @@ function renderAll() {
 
   const useStaticKobe = (state.dest === "고베");
   ["static-hotels-kobe", "static-food-kobe", "static-tours-kobe", "static-hype-kobe"].forEach(id => {
-    document.getElementById(id).classList.toggle("hidden", !useStaticKobe);
+    const _el = document.getElementById(id); if (_el) _el.classList.toggle("hidden", !useStaticKobe);
   });
   ["hotelList", "foodList", "tourList", "hypeList"].forEach(id => {
     document.getElementById(id).classList.toggle("hidden", useStaticKobe);
@@ -922,12 +922,12 @@ function renderAll() {
     b.type = "button";
     b.className = "top3-chip";
     b.textContent = `${i + 1}위 ${addDays(state.startDate, it.delta)} · ${shortWon(it.price)}`;
-    b.addEventListener("click", () => { state.selectedDelta = it.delta; renderFlights(list, baseItem, minP, maxP, data.updated);
-  updateCityVisibility(); });
+    b.addEventListener("click", () => { state.selectedDelta = it.delta; renderFlights(list, baseItem, minP, maxP, data.updated); });
     t3El.appendChild(b);
   });
 
   renderFlights(list, baseItem, minP, maxP, data.updated);
+  updateCityVisibility();
 }
 
 function renderFlights(list, baseItem, minP, maxP, updatedText) {
