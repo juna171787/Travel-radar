@@ -343,7 +343,7 @@
       </div>
     </div>
 
-    <div class="action-row" style="grid-template-columns:1fr"><div class="btn-soft watch-on" style="cursor:default">2026-12-28 실조회 기준 · 매일 09시대 자동 갱신</div></div>
+    <div class="action-row" style="grid-template-columns:1fr"><div class="btn-soft watch-on" style="cursor:default">2026-12-28 실조회 기준 · 30분마다 최저가 확인</div></div>
 
     <!-- Collapsible Edit Form -->
     <div class="form-box" id="formBox">
@@ -733,7 +733,7 @@ const DEFAULT_LIVE = {"dest": "고베", "code": "UKB", "updated": "2026-12-28 ±
 function getLive() {
   try {
     const raw = load("live_data", "");
-    if (!raw) return null;
+    if (!raw) return DEFAULT_LIVE;
     const parsed = JSON.parse(raw);
     return parsed && parsed.flightBase && parsed.flightBase.length ? parsed : DEFAULT_LIVE;
   } catch { return DEFAULT_LIVE; }
@@ -754,8 +754,8 @@ function renderAll() {
 
   const watchBtn = document.getElementById("watchBtn");
   const watchLbl = document.getElementById("watchLbl");
-  watchBtn.classList.toggle("watch-on", state.watch);
-  watchLbl.textContent = state.watch ? "추적 중 (30분마다)" : "가격 추적 켜기";
+  if (watchBtn) watchBtn.classList.toggle("watch-on", state.watch);
+  if (watchLbl) watchLbl.textContent = state.watch ? "추적 중 (30분마다)" : "가격 추적 켜기";
 
   document.querySelectorAll("#presetChips .chip").forEach(b => b.classList.toggle("active", b.dataset.dest === state.dest));
 
@@ -855,7 +855,7 @@ document.querySelectorAll(".tab").forEach(btn => {
 document.querySelectorAll("#presetChips .chip").forEach(b => {
   b.addEventListener("click", () => { document.getElementById("destInput").value = b.dataset.dest; });
 });
-document.getElementById("saveBtn").addEventListener("click", () => {
+const sb = document.getElementById("saveBtn"); if (sb) sb.addEventListener("click", () => {
   state.dest = document.getElementById("destInput").value.trim() || state.dest;
   state.origin = document.getElementById("originInput").value.trim().toUpperCase() || "ICN";
   state.startDate = document.getElementById("startInput").value || state.startDate;
