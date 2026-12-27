@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>고베 여행 레이더 · 항공권 ±14일 · 숙소 · 예약 맛집 · 쇼츠</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --fill: #f0f3f8;
+    --text: #111827;
+    --quiet: #64748b;
+    --line: rgba(15, 23, 42, .08);
+    --key: #111827;
+    --on-key: #ffffff;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --green: #047857;
+    --green-bg: #ecfdf5;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --red: #b91c1c;
+    --red-bg: #fef2f2;
+    --radius: 20px;
+    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1019;
+      --card: #131b29;
+      --fill: #1b2537;
+      --text: #f1f5f9;
+      --quiet: #94a3b8;
+      --line: rgba(255, 255, 255, .09);
+      --key: #f8fafc;
+      --on-key: #0b1019;
+      --accent: #60a5fa;
+      --accent-bg: rgba(96, 165, 250, .16);
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, .16);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, .15);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, .16);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.45; }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .glyph { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+  /* Header & Collapsible Condition Pill */
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--accent-bg); color: var(--accent);
+    display: grid; place-items: center; flex: 0 0 auto;
+  }
+  .brand-title { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+  .brand-sub { margin: 1px 0 0; font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .edit-pill {
+    appearance: none; border: 1px solid var(--line); background: var(--fill); color: var(--text);
+    height: 36px; padding: 0 12px; border-radius: 999px;
+    font: inherit; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+  }
+  .edit-pill:active { transform: scale(.96); }
+
+  /* KPI Bento */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .kpi {
+    background: var(--fill);
+    border-radius: 16px;
+    padding: 13px 14px;
+  }
+  .kpi.best { background: var(--green-bg); }
+  .kpi-label { font-size: 11px; font-weight: 700; color: var(--quiet); }
+  .kpi.best .kpi-label { color: var(--green); }
+  .kpi-val { margin: 4px 0 2px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+  .kpi-sub { font-size: 11px; color: var(--quiet); }
+  .kpi.best .kpi-sub { color: var(--green); font-weight: 600; }
+
+  /* Quick Action Row */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-main, .btn-soft {
+    min-height: 44px; border-radius: 13px; border: 0;
+    font: inherit; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; cursor: pointer; transition: transform 120ms ease-out;
+  }
+  .btn-main { background: var(--key); color: var(--on-key); }
+  .btn-soft { background: var(--fill); color: var(--text); }
+  .btn-main:active, .btn-soft:active { transform: scale(.97); }
+  .watch-on { background: var(--green-bg); color: var(--green); }
+
+  /* Collapsible Form */
+  .form-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .form-box.open { display: flex; }
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 700;
+    white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 700; color: var(--quiet); }
+  .field input, .field select {
+    width: 100%; height: 40px; border-radius: 11px;
+    border: 1px solid var(--line); background: var(--fill); color: var(--text);
+    padding: 0 10px; font: inherit; font-size: 13px;
+  }
+  .save-msg { font-size: 12px; color: var(--green); font-weight: 700; text-align: center; min-height: 16px; }
+
+  /* Clean 5-tab Segmented Bar */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 5px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    position: sticky;
+    top: max(6px, env(safe-area-inset-top));
+    z-index: 20;
+  }
+  .tab {
+    appearance: none; border: 0; background: transparent; color: var(--quiet);
+    padding: 8px 2px; border-radius: 12px;
+    font: inherit; font-size: 11px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; transition: background 140ms ease, color 140ms ease;
+  }
+  .tab .glyph { width: 17px; height: 17px; }
+  .tab.active { background: var(--key); color: var(--on-key); }
+
+  /* Panel */
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .sec-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+  .sec-cap { font-size: 11px; color: var(--quiet); font-weight: 600; }
+
+  /* Legend & TOP 3 */
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; font-size: 11px; color: var(--quiet); font-weight: 600; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: 4px; vertical-align: middle; }
+  .top3-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none; }
+  .top3-row::-webkit-scrollbar { display: none; }
+  .top3-chip {
+    appearance: none; border: 1px solid rgba(4, 120, 87, .25); background: var(--green-bg); color: var(--green);
+    padding: 6px 10px; border-radius: 999px; font: inherit; font-size: 11px; font-weight: 700;
+    white-space: nowrap; cursor: pointer;
+  }
+  .top3-chip:active { transform: scale(.96); }
+
+  /* Scrollable ±14d Bar Chart */
+  .bar-scroll { overflow-x: auto; padding: 6px 2px 10px; -webkit-overflow-scrolling: touch; }
+  .bars { display: flex; gap: 6px; align-items: flex-end; min-width: max-content; height: 152px; }
+  .bar-col {
+    appearance: none; border: 0; background: transparent; color: var(--text);
+    width: 48px; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer;
+  }
+  .bar-price { font-size: 10px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .bar-track { width: 100%; height: 92px; display: flex; align-items: flex-end; justify-content: center; }
+  .bar-fill {
+    width: 28px; border-radius: 8px 8px 4px 4px;
+    background: #cbd5e1;
+    transition: transform 140ms ease, outline 140ms ease;
+  }
+  @media (prefers-color-scheme: dark) { .bar-fill { background: #334155; } }
+  .bar-fill.cheap { background: #10b981; }
+  .bar-fill.high { background: #f87171; }
+  .bar-fill.sel { background: var(--accent); }
+  .bar-col.active .bar-fill { outline: 3px solid var(--key); outline-offset: 2px; transform: translateY(-2px); }
+  .bar-col.active .bar-price { color: var(--text); }
+  .bar-lbl { font-size: 10px; font-weight: 700; color: var(--quiet); }
+  .bar-col.active .bar-lbl { color: var(--accent); }
+
+  .sel-card {
+    margin-top: 8px;
+    background: var(--fill);
+    border-radius: 15px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .sel-title { margin: 0; font-size: 14px; font-weight: 800; }
+  .sel-sub { margin: 2px 0 0; font-size: 12px; color: var(--quiet); }
+  .sel-price { text-align: right; }
+  .sel-won { font-size: 17px; font-weight: 800; }
+  .sel-diff { font-size: 11px; font-weight: 700; }
+
+  /* Clean Item Cards */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: var(--fill);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .item-title { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.3; min-width: 0; user-select: text; -webkit-user-select: text; }
+  .item-sub { margin: 0; font-size: 13px; color: var(--quiet); line-height: 1.4; }
+  .item-reason { margin: 0; font-size: 12.5px; color: var(--text); line-height: 1.4; }
+  .item-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+  .price-big { font-size: 14px; font-weight: 800; }
+  .pill-badge {
+    flex: 0 0 auto; font-size: 11px; font-weight: 800;
+    padding: 4px 8px; border-radius: 999px;
+    background: var(--card); color: var(--quiet); white-space: nowrap;
+  }
+  .pill-badge.green { background: var(--green-bg); color: var(--green); }
+  .pill-badge.amber { background: var(--amber-bg); color: var(--amber); }
+  .pill-badge.red { background: var(--red-bg); color: var(--red); }
+  .pill-badge.blue { background: var(--accent-bg); color: var(--accent); }
+  .go-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 36px; padding: 0 14px; border-radius: 999px;
+    background: var(--key); color: var(--on-key);
+    text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap;
+  }
+  .go-btn:active { transform: scale(.96); }
+
+  .link-row {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px;
+  }
+  .link-row.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .ext-tile {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    min-height: 42px; padding: 0 12px; border-radius: 12px;
+    background: var(--fill); color: var(--text); text-decoration: none;
+    font-size: 12px; font-weight: 700;
+  }
+  .ext-tile:active { transform: scale(.97); }
+  .note { margin: 10px 0 0; font-size: 11.5px; color: var(--quiet); line-height: 1.45; }
+  .hidden { display: none !important; }
+
+  @media (min-width: 680px) {
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  }
+
+  .copy-mini {
+    appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    height: 36px; padding: 0 11px; border-radius: 999px; font: inherit; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .copy-mini:active { transform: scale(.95); }
+  .foot-btns { display: flex; gap: 6px; align-items: center; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--key); color: var(--on-key); font-size: 13px; font-weight: 700;
+    padding: 10px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms ease; z-index: 99; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-.3.8 5.2 3-2.5 2.5-2.1-.5-.8.8 2.6 1.5 1.5 2.6.8-.8-.5-2.1 2.5-2.5 3 5.2.8-.3c.5-.2.8-.6.7-1.1Z"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 14h18M7 10V7a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3M3 18v2M21 18v2"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="m10 9 5 3-5 3Z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M16 16h5v5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <!-- Hero Summary Card -->
+  <section class="card">
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-badge"><svg class="glyph" aria-hidden="true"><use href="#i-plane"></use></svg></div>
+        <div style="min-width:0">
+          <h1 class="brand-title" id="heroTitle">고베 여행 레이더</h1>
+          <p class="brand-sub" id="heroSub">ICN → UKB · 2027-03-08 ~ 03-13 · 2명</p>
+        </div>
+      </div>
+      <span class="edit-pill" style="cursor:default">아사남 여행 레이더</span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi best">
+        <div class="kpi-label">±14일 최저 (1인 왕복)</div>
+        <div class="kpi-val" id="kpiBestPrice">-</div>
+        <div class="kpi-sub" id="kpiBestSub">조회 중</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" id="kpiTotalLabel">2인 최저 항공 합계</div>
+        <div class="kpi-val" id="kpiTotalPrice">-</div>
+        <div class="kpi-sub" id="kpiBaseSub">선택일 대비 계산</div>
+      </div>
+    </div>
+
+    <div class="action-row" style="grid-template-columns:1fr"><div class="btn-soft watch-on" style="cursor:default">2026-12-28 실조회 기준 · 매일 09시대 자동 갱신</div></div>
+
+    <!-- Collapsible Edit Form -->
+    <div class="form-box" id="formBox">
+      <div class="chip-row" id="presetChips">
+        <button type="button" class="chip" data-dest="고베">고베</button>
+        <button type="button" class="chip" data-dest="오사카">오사카</button>
+        <button type="button" class="chip" data-dest="도쿄">도쿄</button>
+        <button type="button" class="chip" data-dest="후쿠오카">후쿠오카</button>
+        <button type="button" class="chip" data-dest="다낭">다낭</button>
+      </div>
+      <div class="field-grid">
+        <div class="field"><label for="destInput">목적지</label><input id="destInput" placeholder="예: 고베"></div>
+        <div class="field"><label for="originInput">출발 공항</label><input id="originInput" placeholder="ICN"></div>
+        <div class="field"><label for="startInput">출발일</label><input id="startInput" type="date"></div>
+        <div class="field"><label for="endInput">귀국일</label><input id="endInput" type="date"></div>
+      </div>
+      <div class="field-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="paxInput">인원</label>
+          <select id="paxInput">
+            <option value="1">성인 1명</option>
+            <option value="2">성인 2명</option>
+            <option value="3">성인 3명</option>
+            <option value="4">성인 4명</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:flex-end">
+          <button type="button" class="btn-main" id="saveBtn" style="min-height:40px">조건 저장</button>
+        </div>
+      </div>
+      <div class="save-msg" id="saveMsg"></div>
+    </div>
+  </section>
+
+  <!-- Sticky 5-Tab Bar -->
+  <nav class="tabs" aria-label="카테고리">
+    <button type="button" class="tab active" data-tab="flights"><svg class="glyph" aria-hidden="true"><use href="#i-plane"></use></svg>항공권</button>
+    <button type="button" class="tab" data-tab="hotels"><svg class="glyph" aria-hidden="true"><use href="#i-bed"></use></svg>숙소</button>
+    <button type="button" class="tab" data-tab="food"><svg class="glyph" aria-hidden="true"><use href="#i-food"></use></svg>맛집</button>
+    <button type="button" class="tab" data-tab="tours"><svg class="glyph" aria-hidden="true"><use href="#i-ticket"></use></svg>투어</button>
+    <button type="button" class="tab" data-tab="hype"><svg class="glyph" aria-hidden="true"><use href="#i-play"></use></svg>핫플</button>
+  </nav>
+
+  <!-- Flights -->
+  <section class="card panel active" id="panel-flights">
+    <div class="sec-head">
+      <h2 class="sec-title">앞뒤 2주(±14일) 최저가</h2>
+      <span class="sec-cap">막대 탭 · 가로 스크롤</span>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#10b981"></i>30만 미만</span>
+      <span><i class="dot" style="background:#2563eb"></i>선택일</span>
+      <span><i class="dot" style="background:#cbd5e1"></i>보통</span>
+      <span><i class="dot" style="background:#f87171"></i>36만 이상</span>
+    </div>
+    <div class="top3-row" id="top3Row"></div>
+    <div class="bar-scroll" id="barScroll"><div class="bars" id="flightBars"></div></div>
+    <div class="sel-card" id="selCard"></div>
+    <div class="link-row cols-3">
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://flight.naver.com/">네이버<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.google.com/travel/flights">구글<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+    </div>
+    <p class="note" id="flightNote"></p>
+  </section>
+
+  <!-- Hotels -->
+  <section class="card panel" id="panel-hotels">
+    <div class="sec-head">
+      <h2 class="sec-title">추천 숙소 10곳</h2>
+      <span class="sec-cap">이름 꾹 눌러 복사</span>
+    </div>
+    <div class="list grid-2" id="static-hotels-kobe">
+      <div class="item">
+        <div class="item-head"><p class="item-title">더 로열 파크 캔버스 고베 산노미야</p><span class="pill-badge green">★ 8.9</span></div>
+        <p class="item-sub">역세권 · 산노미야역 도보 4분 · 무료 라운지</p>
+        <p class="item-reason">무료 커피·라운지, 산노미야 젊은 감성 호텔</p>
+        <div class="item-foot"><span class="price-big">1박 10~12만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="더 로열 파크 캔버스 고베 산노미야">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 루미너스 호텔 산노미야</p><span class="pill-badge green">★ 8.4</span></div>
+        <p class="item-sub">가성비 · 차이나타운·모토마치 도보권</p>
+        <p class="item-reason">차이나타운·모토마치 도보권 가성비</p>
+        <div class="item-foot"><span class="price-big">1박 12~17만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="고베 루미너스 호텔 산노미야">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 메리켄 파크 오리엔탈 호텔</p><span class="pill-badge green">★ 9.0</span></div>
+        <p class="item-sub">오션뷰 · 메리켄파크 내 · 전 객실 발코니 오션뷰</p>
+        <p class="item-reason">전 객실 발코니 오션뷰, 야경·산노미야 셔틀</p>
+        <div class="item-foot"><span class="price-big">1박 12만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="고베 메리켄 파크 오리엔탈 호텔">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">아리마 온센 토센 고쇼보</p><span class="pill-badge green">★ 9.7</span></div>
+        <p class="item-sub">온천·료칸 · 아리마온천역 도보 3분 · 자가원천 금탕</p>
+        <p class="item-reason">100년 전통 료칸, 자가원천 금탕·가이세키</p>
+        <div class="item-foot"><span class="price-big">1박 47~48만 원대(식사 별도)</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="아리마 온센 토센 고쇼보">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">도미 인 고베 모토마치 자연 온천</p><span class="pill-badge green">★ 9.3</span></div>
+        <p class="item-sub">대욕장 · 모토마치역 도보 4분 · 차이나타운 옆</p>
+        <p class="item-reason">14층 천연온천 대욕장·사우나, 무료 야식 라멘</p>
+        <div class="item-foot"><span class="price-big">1박 14~16만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="도미 인 고베 모토마치 자연 온천">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">렘 플러스 고베 산노미야</p><span class="pill-badge green">★ 9.0</span></div>
+        <p class="item-sub">역세권 · 한큐 고베산노미야역 직결 · 고층 뷰</p>
+        <p class="item-reason">역 직결·고층 야경, 체크아웃 12시로 여유</p>
+        <div class="item-foot"><span class="price-big">1박 11~13만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="렘 플러스 고베 산노미야">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">호텔 라 스위트 고베 하버랜드</p><span class="pill-badge green">★ 9.2</span></div>
+        <p class="item-sub">럭셔리 · 포트타워 도보 3분 · 하버랜드 도보 7분</p>
+        <p class="item-reason">전 객실 70㎡ 오션뷰 테라스·자쿠지</p>
+        <div class="item-foot"><span class="price-big">1박 36~47만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="호텔 라 스위트 고베 하버랜드">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">호텔 몬테 에르마나 고베 아마리</p><span class="pill-badge green">★ 8.5</span></div>
+        <p class="item-sub">가성비 · 산노미야역 도보 5분 · 이쿠타신사 옆</p>
+        <p class="item-reason">이쿠타신사 옆 조용한 가성비, 넓은 객실</p>
+        <div class="item-foot"><span class="price-big">1박 8~9만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="호텔 몬테 에르마나 고베 아마리">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">아리마 그랜드 호텔</p><span class="pill-badge green">★ 9.5</span></div>
+        <p class="item-sub">온천·료칸 · 아리마온천역 무료 셔틀 · 금탕·은탕</p>
+        <p class="item-reason">금탕·은탕 대욕장·수영장, 1박 2식 포함</p>
+        <div class="item-foot"><span class="price-big">1박 126만 원대(2식 포함)</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="아리마 그랜드 호텔">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">호텔 오쿠라 고베</p><span class="pill-badge green">★ 8.8</span></div>
+        <p class="item-sub">오션뷰 · 메리켄파크 앞 · 포트타워 도보 3분</p>
+        <p class="item-reason">35층 항구 야경·넓은 객실, 산노미야 셔틀</p>
+        <div class="item-foot"><span class="price-big">1박 12~17만 원대</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="호텔 오쿠라 고베">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다</a></div></div>
+      </div>
+    </div>
+    <div class="list grid-2 hidden" id="hotelList"></div>
+    <div class="link-row">
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190487">아고다 최저가<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190485">트립닷컴 최저가<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190489">여기어때 해외숙소<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190491">야놀자 해외숙소<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+    </div>
+  </section>
+
+  <!-- Food -->
+  <section class="card panel" id="panel-food">
+    <div class="sec-head">
+      <h2 class="sec-title">예약 맛집 10곳</h2>
+      <span class="sec-cap" id="foodCap">트립어드바이저 평점 포함</span>
+    </div>
+    <div class="list" id="static-food-kobe">
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 스테이크 레스토랑 모리야 본점</p><span class="pill-badge blue">TA 4.4 (329)</span></div>
+        <p class="item-sub">고베규 철판 · 산노미야 · 런치 8,020엔~ · 디너 6,940엔~</p>
+        <p class="item-reason">1885년 창업한 고베 소고기 원조 격, 눈앞 철판 쇼와 A5 스테이크가 핵심.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.mouriya.co.jp/ko/reserve">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">아부리니쿠코보 와코쿠 기타노사카 본점</p><span class="pill-badge blue">TA 4.3 (70)</span></div>
+        <p class="item-sub">고베규 철판 · 기타노사카 · 런치 7,950엔~</p>
+        <p class="item-reason">기타노사카의 노포 철판집, 고베 소고기를 천천히 구워 육즙과 풍미를 살린다.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.tablecheck.com/ko/wakkoqu-kitano">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베규 스테이크 이시다 본점</p><span class="pill-badge blue">TA 4.5 (54)</span></div>
+        <p class="item-sub">고베규 철판 · 산노미야 · 런치 5,280엔~ · 디너 6,380엔~</p>
+        <p class="item-reason">한국어 예약이 가능한 산노미야 스테이크 명가, 점심 코스가 비교적 합리적이다.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://myconciergejapan.com/ko/restaurants/kobe-steak-ishida/">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">스시 우에다 (すし うえだ)</p><span class="pill-badge blue">TA 5.0 (리뷰 1)</span></div>
+        <p class="item-sub">오마카세 스시 · 모토마치·겐초마에 · 오마카세 33,000엔</p>
+        <p class="item-reason">효고 앞바다 제철 재료만 쓰는 8석 오마카세, 테이블로그 브론즈 5년 연속 수상.</p>
+        <div class="item-foot"><span class="pill-badge red">매우 어려움</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.tablecheck.com/ja/shops/sushi-ueda/reserve">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">가이세키 료리 미키 (懐石料理 三木)</p><span class="pill-badge blue">TA 4.1 (8)</span></div>
+        <p class="item-sub">가이세키 · 산노미야·토아로드 · 런치 6,000엔~ · 디너 7,000엔~</p>
+        <p class="item-reason">미슐랭 1스타 가이세키를 11석 작은 공간에서, 6,000엔대 런치로 부담을 낮췄다.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://restaurant.ikyu.com/112034/">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">비스트로 카페 드 파리 (Bistrot Cafe de Paris)</p><span class="pill-badge blue">TA 4.7 (430)</span></div>
+        <p class="item-sub">프렌치 비스트로 · 기타노 · 런치 2,750엔~ · 디너 5,500엔~</p>
+        <p class="item-reason">기타노 이진칸가의 인기 프렌치 비스트로, 리뷰 430개·4.7점으로 검증된 맛집.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.tablecheck.com/ko/shops/cafe-de-paris/reserve">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">와타한 (わた半)</p><span class="pill-badge blue">TA 4.1 (14)</span></div>
+        <p class="item-sub">스키야키·샤부샤부 · 산노미야 · 스키야키 코스 4,290엔~</p>
+        <p class="item-reason">산노미야에서 즐기는 미타규·고베규 스키야키, 4,290엔부터 시작해 가성비 좋다.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.hotpepper.jp/strJ000020607/yoyaku/">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">니와토리야 산노미야 (にはとりや 三宮店)</p><span class="pill-badge blue">TA 3.9 (18)</span></div>
+        <p class="item-sub">야키토리 · 산노미야 · 코스 4,500엔~ (음료 무제한)</p>
+        <p class="item-reason">산노미야 현지인이 즐겨 찾는 숯불 야키토리, 4,500엔 코스에 음료까지 포함.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.hotpepper.jp/strJ000849416/yoyaku/">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">카이센돈야 산노미야 세리이치 (海鮮問屋 三宮 セリ壱)</p><span class="pill-badge blue">TA 4.5 (38)</span></div>
+        <p class="item-sub">해산물 이자카야·로바타 · 산노미야·모토마치 · 코스 3,608엔~</p>
+        <p class="item-reason">산노미야의 활어 해산물 이자카야, 4.5점·리뷰 38개와 현지 인기로 검증된 곳.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.hotpepper.jp/strJ001144784/yoyaku/">예약하기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">다이닝 이그레크 · 고베 기타노 호텔 (イグレック)</p><span class="pill-badge blue">TA 4.0 (51)</span></div>
+        <p class="item-sub">애프터눈티·디저트 · 기타노 · 애프터눈티 4,800엔~</p>
+        <p class="item-reason">세계 1등 아침 식사로 유명한 기타노 호텔에서 즐기는 프렌치식 애프터눈티.</p>
+        <div class="item-foot"><span class="pill-badge amber">예약 필수</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.hotpepper.jp/strJ000110510/course_cnod34/hpds/?ROUTE_KBN=20">예약하기</a></div>
+      </div>
+    </div>
+    <div class="list hidden" id="foodList"></div>
+    <div class="link-row">
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.tablecheck.com/ko/japan">TableCheck<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.tripadvisor.co.kr/">트립어드바이저<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+    </div>
+  </section>
+
+  <!-- Tours -->
+  <section class="card panel" id="panel-tours">
+    <div class="sec-head">
+      <h2 class="sec-title">클룩 · 투어 &amp; 티켓</h2>
+      <span class="sec-cap">이름 꾹 눌러 복사</span>
+    </div>
+    <div class="list" id="static-tours-kobe">
+      <div class="item">
+        <div class="item-head"><p class="item-title">아리마 온천 타이코노유 입장권</p><span class="pill-badge blue">클룩</span></div>
+        <p class="item-sub">26종 탕·수건·유카타 포함 · 문신 불가</p>
+        <div class="item-foot"><span class="price-big">₩19,900~</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="아리마 온천 타이코노유 입장권">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190490">상품 보기</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">누노비키 허브원 &amp; 로프웨이 왕복</p><span class="pill-badge blue">클룩</span></div>
+        <p class="item-sub">신고베역 도보 5분 · 3월 정상 운영</p>
+        <div class="item-foot"><span class="price-big">₩17,000~</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="누노비키 허브원 &amp; 로프웨이 왕복">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190490">상품 보기</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 포트 타워 전망대 + 루프탑</p><span class="pill-badge blue">클룩</span></div>
+        <p class="item-sub">시간 지정제 · 야경 시간대 조기 매진</p>
+        <div class="item-foot"><span class="price-big">₩9,900~</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="고베 포트 타워 전망대 + 루프탑">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190490">상품 보기</a></div></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">JR 간사이 와이드 패스 5일권</p><span class="pill-badge blue">클룩</span></div>
+        <p class="item-sub">간사이공항 하루카 지정석 포함</p>
+        <div class="item-foot"><span class="price-big">₩97,700</span><div class="foot-btns"><button type="button" class="copy-mini" data-copy="JR 간사이 와이드 패스 5일권">이름 복사</button><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190490">상품 보기</a></div></div>
+      </div>
+    </div>
+    <div class="list hidden" id="tourList"></div>
+    <div class="sec-head" style="margin-top:18px">
+      <h2 class="sec-title">일본 eSIM · 유심 (유심사 · 5일)</h2>
+      <span class="sec-cap">24시간 기준 · 로밍망</span>
+    </div>
+    <div class="list">
+      <div class="item">
+        <div class="item-head"><p class="item-title">유심사 일본 eSIM 5일 · 매일 1GB</p><span class="pill-badge green">가벼운 여행</span></div>
+        <p class="item-sub">지도·카톡·검색 위주 · 초과 시 저속 무제한</p>
+        <div class="item-foot"><span class="price-big">7,100원</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190494">유심사 구매</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">유심사 일본 eSIM 5일 · 매일 2GB</p><span class="pill-badge blue">인기 추천</span></div>
+        <p class="item-sub">지도·SNS·사진 업로드 넉넉 · 초과 시 저속 무제한</p>
+        <div class="item-foot"><span class="price-big">9,300원</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190494">유심사 구매</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">유심사 일본 eSIM 5일 · 매일 3GB</p><span class="pill-badge">영상·SNS</span></div>
+        <p class="item-sub">이동 중 쇼츠·인스타까지 여유롭게</p>
+        <div class="item-foot"><span class="price-big">11,200원</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190494">유심사 구매</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">유심사 일본 eSIM 5일 · 완전 무제한</p><span class="pill-badge amber">속도 제한 없음</span></div>
+        <p class="item-sub">핫스팟 가능 · 데이터 걱정 제로</p>
+        <div class="item-foot"><span class="price-big">16,100원</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190494">유심사 구매</a></div>
+      </div>
+    </div>
+    <p class="note">※ 유심사 공식몰 2026-12-27 기준 정가(쿠폰 제외). 6일·다른 국가·실물 유심은 유심사스토어에서 바로 선택할 수 있어요.</p>
+    <div class="link-row">
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190490">클룩 전체 상품<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://3ha.in/r/1190494">유심사스토어<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+    </div>
+  </section>
+
+  <!-- Hype Videos -->
+  <section class="card panel" id="panel-hype">
+    <div class="sec-head">
+      <h2 class="sec-title">여행지 핫플 · 쇼츠 10선</h2>
+      <span class="sec-cap">탭하면 바로 재생</span>
+    </div>
+    <div class="list" id="static-hype-kobe">
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 스테이크랜드 고베규 vs 와규</p><span class="pill-badge">맛집</span></div>
+        <p class="item-sub">노딜레이 NoDelay</p>
+        <p class="item-reason">가성비 런치 세트와 주문 꿀팁 비교</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/y9j8BJAUy84">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">아리마온천 금탕 이용법과 요금</p><span class="pill-badge">온천</span></div>
+        <p class="item-sub">민희더뷰_여행</p>
+        <p class="item-reason">천연 온천 금탕 입욕료·시간·준비물 정리</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/UqiMxSA4pFk">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 하버랜드·포트타워 야경</p><span class="pill-badge">야경</span></div>
+        <p class="item-sub">일본 여기 꼭 가봐야 해 !</p>
+        <p class="item-reason">붉은 포트타워와 관람차가 빛나는 고베의 밤</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/_Kk8o74Kk3Q">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">기타노이진칸 산책 코스와 스타벅스</p><span class="pill-badge">명소</span></div>
+        <p class="item-sub">미국왕서방_AKING</p>
+        <p class="item-reason">이국적인 거리 산책과 1907년 스타벅스 명소</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/fXczlbzaMJE">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">누노비키 허브원 로프웨이</p><span class="pill-badge">액티비티</span></div>
+        <p class="item-sub">힐링가든초롱맘</p>
+        <p class="item-reason">케이블카 타고 고베 시내·바다 한눈에 보기</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/ZY5oOuPyNRA">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">난킨마치 차이나타운 교자 먹방</p><span class="pill-badge">먹방</span></div>
+        <p class="item-sub">최스돕 choiistop</p>
+        <p class="item-reason">일본 3대 차이나타운에서 먹는 교자 비교</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/tXy-dUBgsIg">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 니시무라 커피 산노미야 카페</p><span class="pill-badge">카페</span></div>
+        <p class="item-sub">이돼리</p>
+        <p class="item-reason">1948년부터 이어온 고베 대표 레트로 카페</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/OOJxhfr_4kg">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">마야산 기쿠세이다이 야경 보는 법</p><span class="pill-badge">야경</span></div>
+        <p class="item-sub">담이즘 damism</p>
+        <p class="item-reason">케이블카·로프웨이 왕복 1,560엔, 일본 3대 야경</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/9Jgpsf3T0qA">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 하루 여행 코스 30초 정리</p><span class="pill-badge">코스</span></div>
+        <p class="item-sub">수연하다</p>
+        <p class="item-reason">스테이크→이진칸→차이나타운→포트타워</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/b9yh2jAqqZs">쇼츠 보기</a></div>
+      </div>
+      <div class="item">
+        <div class="item-head"><p class="item-title">고베 쇼핑 리스트와 기념품 6</p><span class="pill-badge">쇼핑</span></div>
+        <p class="item-sub">담이즘 damism</p>
+        <p class="item-reason">고베 한정 굿즈와 호빵맨 빵·간식 쇼핑</p>
+        <div class="item-foot"><span class="sec-cap">YouTube Shorts</span><a class="go-btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/shorts/EoXNZXoAF9E">쇼츠 보기</a></div>
+      </div>
+    </div>
+    <div class="list hidden" id="hypeList"></div>
+    <div class="link-row cols-3">
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/">TikTok<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/">Instagram<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+      <a class="ext-tile" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=shorts">Shorts<svg class="glyph" style="width:14px;height:14px" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+    </div>
+  </section>
+  <p class="note" style="text-align:center;margin:2px 8px 6px">※ 트립닷컴 · 아고다 · 클룩 · 여기어때 · 야놀자 · 유심사스토어 일부 버튼은 제휴 링크로, 예약·구매 시 소정의 수수료를 제공받을 수 있습니다.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+const store = (window.pickle && window.pickle.storage) ? window.pickle.storage : null;
+const load = (k, d) => { try { const v = store ? store.getItem(k) : localStorage.getItem(k); return (v === null || v === undefined || v === "") ? d : v; } catch { return d; } };
+const save = (k, v) => { try { if (store) store.setItem(k, String(v)); else localStorage.setItem(k, String(v)); } catch {} };
+
+const fmt = n => Math.round(n).toLocaleString("ko-KR") + "원";
+const shortWon = n => {
+  const m = n / 10000;
+  return (m >= 100 ? Math.round(m) : m.toFixed(1).replace(/\.0$/, "")) + "만";
+};
+const addDays = (iso, d) => {
+  const [y, m, da] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, da + d));
+  return `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}`;
+};
+
+let state = {
+  dest: load("dest", "고베"),
+  origin: load("origin", "ICN"),
+  startDate: load("startDate", "2027-03-08"),
+  endDate: load("endDate", "2027-03-13"),
+  pax: Number(load("pax", "2")) || 2,
+  watch: load("watch", "0") === "1",
+  selectedDelta: 0
+};
+
+const DEFAULT_LIVE = {"dest": "고베", "code": "UKB", "updated": "2026-12-28 ±14일 실조회 · 수하물 별도 가능", "flightBase": [{"label": "-14일", "delta": -14, "price": 408800, "carrier": "트리니티항공 직항"}, {"label": "-13일", "delta": -13, "price": 437864, "carrier": "제주항공 직항"}, {"label": "-12일", "delta": -12, "price": 496548, "carrier": "제주항공 직항"}, {"label": "-11일", "delta": -11, "price": 336144, "carrier": "제주항공 직항"}, {"label": "-10일", "delta": -10, "price": 384093, "carrier": "제주항공 직항"}, {"label": "-9일", "delta": -9, "price": 408000, "carrier": "진에어 직항"}, {"label": "-8일", "delta": -8, "price": 311107, "carrier": "진에어 직항"}, {"label": "-7일", "delta": -7, "price": 282700, "carrier": "진에어 직항"}, {"label": "-6일", "delta": -6, "price": 348300, "carrier": "트리니티항공 직항"}, {"label": "-5일", "delta": -5, "price": 295800, "carrier": "트리니티항공 직항"}, {"label": "-4일", "delta": -4, "price": 298723, "carrier": "진에어 직항"}, {"label": "-3일", "delta": -3, "price": 324100, "carrier": "트리니티항공 직항"}, {"label": "-2일", "delta": -2, "price": 307077, "carrier": "제주항공 직항"}, {"label": "-1일", "delta": -1, "price": 282700, "carrier": "진에어 직항"}, {"label": "선택일", "delta": 0, "price": 291044, "carrier": "진에어 직항"}, {"label": "+1일", "delta": 1, "price": 361123, "carrier": "진에어 직항"}, {"label": "+2일", "delta": 2, "price": 278412, "carrier": "진에어 직항", "best": true}, {"label": "+3일", "delta": 3, "price": 296434, "carrier": "트리니티항공 직항"}, {"label": "+4일", "delta": 4, "price": 303000, "carrier": "진에어 직항"}, {"label": "+5일", "delta": 5, "price": 303000, "carrier": "진에어 직항"}, {"label": "+6일", "delta": 6, "price": 330778, "carrier": "진에어 직항"}, {"label": "+7일", "delta": 7, "price": 351400, "carrier": "진에어 직항"}, {"label": "+8일", "delta": 8, "price": 366900, "carrier": "진에어 직항"}, {"label": "+9일", "delta": 9, "price": 282700, "carrier": "진에어 직항"}, {"label": "+10일", "delta": 10, "price": 291240, "carrier": "진에어 직항"}, {"label": "+11일", "delta": 11, "price": 324083, "carrier": "진에어 직항"}, {"label": "+12일", "delta": 12, "price": 292300, "carrier": "진에어 직항"}, {"label": "+13일", "delta": 13, "price": 303000, "carrier": "진에어 직항"}, {"label": "+14일", "delta": 14, "price": 424685, "carrier": "진에어 직항"}], "hotels": [{"name": "더 로열 파크 캔버스 고베 산노미야", "site": "아고다", "area": "산노미야 · 구거류지/산노미야역 도보 4분", "price": "1박 8.5만~9.1만 원대(3월·2인)", "rating": "8.9", "perk": "무료 커피·저녁 아이스크림 라운지", "url": "https://www.agoda.com/ko-kr/search?textToSearch=The%20Royal%20Park%20Canvas%20Kobe%20Sannomiya"}, {"name": "고베 루미너스 호텔 산노미야", "site": "아고다", "area": "차이나타운·모토마치 도보권(산노미야역 도보 7~10분)", "price": "1박 5.6만~16만 원대(날짜별·2인)", "rating": "8.4", "perk": "객실 257개·가성비 역세권", "url": "https://www.agoda.com/ko-kr/kobe-luminous-hotel-sannomiya/hotel/kobe-jp.html"}, {"name": "고베 메리켄 파크 오리엔탈 호텔", "site": "트립닷컴", "area": "메리켄파크·하버랜드", "price": "1박 10만~13만 원대(3월·2인)", "rating": "9.0", "perk": "전 객실 테라스 오션뷰·산노미야 무료 셔틀", "url": "https://kr.trip.com/hotels/kobe-hotel-detail-1465318/kobe-meriken-park-oriental-hotel/"}, {"name": "아리마 온센 토센 고쇼보", "site": "트립닷컴", "area": "아리마온천 · 아리마온천역 도보 3분", "price": "1박 34만~38만 원대(3월·2인)", "rating": "9.7", "perk": "100년 전통 료칸·자가원천 금탕·가이세키", "url": "https://kr.trip.com/hotels/kobe-hotel-detail-1489165/tocen-goshoboh-arima-kobe/"}], "food": [{"id": "kobe-f1", "name": "고베 스테이크 레스토랑 모리야 본점", "area": "산노미야", "rule": "TableCheck 상시 예약(고정 오픈일 없음) · 당일은 전화 078-391-4603", "level": "예약 필수", "levelTone": "amber", "note": "런치 8,020엔~·저녁 6,940엔~, 점심 80분·저녁 110분제", "url": "https://www.mouriya.co.jp/ko/reserve"}, {"id": "kobe-f2", "name": "아부리니쿠코보 와코쿠 기타노사카 본점", "area": "기타노사카(산노미야 도보 10분)", "rule": "TableCheck·공식 사이트 온라인 예약, 전화 078-222-0678", "level": "예약 필수", "levelTone": "amber", "note": "런치 7,950엔~, 12:00~15:00·17:00~22:00, 서비스료 10%", "url": "https://www.tablecheck.com/ko/wakkoqu-kitano"}, {"id": "kobe-f3", "name": "고베규 스테이크 이시다 본점", "area": "산노미야", "rule": "My Concierge Japan 한국어 예약(예약 시 사전결제)", "level": "예약 필수", "levelTone": "amber", "note": "점심 5,280엔~·저녁 6,380엔~, 수요일 휴무", "url": "https://myconciergejapan.com/ko/restaurants/kobe-steak-ishida/"}, {"id": "kobe-f4", "name": "스시 우에다 (すし うえだ)", "area": "모토마치·겐초마에", "rule": "TableCheck 1~5명만·예약 즉시 취소료 10%", "level": "매우 어려움", "levelTone": "red", "note": "오마카세 33,000엔·카운터 8석·하루 3회차(12:00·18:00·20:40)", "url": "https://www.tablecheck.com/ja/shops/sushi-ueda/reserve"}], "tours": [{"name": "고베 아리마 온천 타이코노유 입장권", "site": "클룩", "price": "₩19,900~", "note": "26종 탕·수건·유카타 포함, 10:00~22:00(입장 21:00), 문신 불가", "url": "https://www.klook.com/ko/activity/1417-arima-onsen-taikou-no-yu-spa-osaka/"}, {"name": "고베 누노비키 허브원 입장권 & 로프웨이 왕복", "site": "클룩", "price": "₩17,000~ (정가 18,500)", "note": "신고베역 도보 5분·왕복 10분, 3월 정상 운영(1/22~2/19 휴원)", "url": "https://www.klook.com/ko/activity/37865-kobe-nunobiki-herb-gardens-ticket/"}, {"name": "고베 포트 타워 전망대 + 루프탑 데크", "site": "클룩", "price": "₩9,900~ (전망대만 8,200)", "note": "날짜·시간 지정제, 야경 시간대 조기 매진", "url": "https://www.klook.com/ko/activity/30730-kobe-port-tower-ticket/"}, {"name": "JR 서일본 간사이 와이드 패스 5일권", "site": "클룩", "price": "₩97,700", "note": "공식 ¥12,000, 간사이공항→신오사카 하루카 지정석 포함", "url": "https://www.klook.com/ko/activity/3277-5-day-kansai-wide-area-jr-pass/"}], "hype": [{"title": "기타노이진칸 스타벅스 2층 창가 오픈런", "platform": "Instagram", "desc": "등록문화재 양옥 카페, 08:00 오픈 직후 2층 창가·아침 사진", "url": "https://www.instagram.com/explore/tags/기타노이진칸/"}, {"title": "아리마온천 금탕 당일치기", "platform": "TikTok", "desc": "다이코노유 26종 탕·금탕/은탕, 겨울 3월 온천 코스", "url": "https://www.tiktok.com/search?q=아리마온천%20금탕"}, {"title": "고베 하버랜드·메리켄파크 야경", "platform": "YouTube Shorts", "desc": "포트타워 루프탑·모자이크 대관람차 야경, 마야산 야경도 인기", "url": "https://www.youtube.com/results?search_query=고베+하버랜드+야경+쇼츠"}]};
+function getLive() {
+  try {
+    const raw = load("live_data", "");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.flightBase && parsed.flightBase.length ? parsed : DEFAULT_LIVE;
+  } catch { return DEFAULT_LIVE; }
+}
+
+function renderAll() {
+  const live = getLive();
+  const data = (live && live.dest === state.dest) ? live : live;
+  const code = (data && data.code) ? data.code : "UKB";
+
+  document.getElementById("heroTitle").textContent = `${state.dest} 여행 레이더`;
+  document.getElementById("heroSub").textContent = `${state.origin} → ${code} · ${state.startDate.slice(5)} ~ ${state.endDate.slice(5)} · 성인 ${state.pax}명`;
+  document.getElementById("destInput").value = state.dest;
+  document.getElementById("originInput").value = state.origin;
+  document.getElementById("startInput").value = state.startDate;
+  document.getElementById("endInput").value = state.endDate;
+  document.getElementById("paxInput").value = String(state.pax);
+
+  const watchBtn = document.getElementById("watchBtn");
+  const watchLbl = document.getElementById("watchLbl");
+  watchBtn.classList.toggle("watch-on", state.watch);
+  watchLbl.textContent = state.watch ? "추적 중 (30분마다)" : "가격 추적 켜기";
+
+  document.querySelectorAll("#presetChips .chip").forEach(b => b.classList.toggle("active", b.dataset.dest === state.dest));
+
+  const useStaticKobe = (state.dest === "고베");
+  ["static-hotels-kobe", "static-food-kobe", "static-tours-kobe", "static-hype-kobe"].forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", !useStaticKobe);
+  });
+  ["hotelList", "foodList", "tourList", "hypeList"].forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", useStaticKobe);
+  });
+
+  if (!data || !data.flightBase) return;
+  const list = data.flightBase;
+  const minItem = list.reduce((a, b) => a.price <= b.price ? a : b);
+  const maxP = Math.max(...list.map(x => x.price));
+  const minP = minItem.price;
+  const baseItem = list.find(x => x.delta === 0) || minItem;
+  const diffBest = minItem.price - baseItem.price;
+
+  // KPIs
+  document.getElementById("kpiBestPrice").textContent = fmt(minItem.price);
+  document.getElementById("kpiBestSub").textContent = `${addDays(state.startDate, minItem.delta)} 출발 (${minItem.delta === 0 ? "선택일" : (minItem.delta > 0 ? "+" : "") + minItem.delta + "일"})`;
+  document.getElementById("kpiTotalLabel").textContent = `${state.pax}인 최저 항공 합계`;
+  document.getElementById("kpiTotalPrice").textContent = fmt(minItem.price * state.pax);
+  document.getElementById("kpiBaseSub").textContent = diffBest < 0 ? `선택일 대비 ${fmt(Math.abs(diffBest) * state.pax)} 절약` : "선택일이 현재 최저";
+
+  // TOP 3 chips
+  const top3 = [...list].sort((a, b) => a.price - b.price).slice(0, 3);
+  const t3El = document.getElementById("top3Row");
+  t3El.innerHTML = "";
+  top3.forEach((it, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "top3-chip";
+    b.textContent = `${i + 1}위 ${addDays(state.startDate, it.delta)} · ${shortWon(it.price)}`;
+    b.addEventListener("click", () => { state.selectedDelta = it.delta; renderFlights(list, baseItem, minP, maxP, data.updated); });
+    t3El.appendChild(b);
+  });
+
+  renderFlights(list, baseItem, minP, maxP, data.updated);
+}
+
+function renderFlights(list, baseItem, minP, maxP, updatedText) {
+  const wrap = document.getElementById("flightBars");
+  wrap.innerHTML = "";
+  const range = Math.max(maxP - minP, 40000);
+  list.forEach(item => {
+    const h = Math.round(28 + ((item.price - minP) / range) * 60);
+    const col = document.createElement("button");
+    col.type = "button";
+    const isActive = item.delta === state.selectedDelta;
+    col.className = `bar-col${isActive ? " active" : ""}`;
+    let fillCls = "bar-fill";
+    if (item.delta === 0) fillCls += " sel";
+    else if (item.price < 300000) fillCls += " cheap";
+    else if (item.price >= 360000) fillCls += " high";
+    col.innerHTML = `
+      <span class="bar-price">${shortWon(item.price)}</span>
+      <span class="bar-track"><span class="${fillCls}" style="height:${h}px"></span></span>
+      <span class="bar-lbl">${addDays(state.startDate, item.delta)}</span>
+    `;
+    col.addEventListener("click", () => {
+      state.selectedDelta = item.delta;
+      renderFlights(list, baseItem, minP, maxP, updatedText);
+    });
+    wrap.appendChild(col);
+  });
+
+  const sel = list.find(x => x.delta === state.selectedDelta) || baseItem;
+  const diff = sel.price - baseItem.price;
+  const diffTxt = sel.delta === 0 ? "기준 선택일" : (diff < 0 ? `선택일 대비 ${fmt(Math.abs(diff))} 저렴` : diff > 0 ? `선택일 대비 +${fmt(diff)}` : "선택일과 동일");
+  const diffColor = diff < 0 ? "var(--green)" : diff > 0 ? "var(--red)" : "var(--quiet)";
+  document.getElementById("selCard").innerHTML = `
+    <div>
+      <p class="sel-title">${addDays(state.startDate, sel.delta)} ~ ${addDays(state.endDate, sel.delta)} (${sel.delta === 0 ? "선택일" : (sel.delta > 0 ? "+" : "") + sel.delta + "일"})</p>
+      <p class="sel-sub">${sel.carrier || "직항"} · 성인 ${state.pax}명 합계 ${fmt(sel.price * state.pax)}</p>
+    </div>
+    <div class="sel-price">
+      <div class="sel-won">${fmt(sel.price)}</div>
+      <div class="sel-diff" style="color:${diffColor}">${diffTxt}</div>
+    </div>
+  `;
+  document.getElementById("flightNote").textContent = updatedText || "";
+}
+
+const tfb = document.getElementById("toggleFormBtn"); if (tfb) tfb.addEventListener("click", () => {
+  document.getElementById("formBox").classList.toggle("open");
+});
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+  });
+});
+document.querySelectorAll("#presetChips .chip").forEach(b => {
+  b.addEventListener("click", () => { document.getElementById("destInput").value = b.dataset.dest; });
+});
+document.getElementById("saveBtn").addEventListener("click", () => {
+  state.dest = document.getElementById("destInput").value.trim() || state.dest;
+  state.origin = document.getElementById("originInput").value.trim().toUpperCase() || "ICN";
+  state.startDate = document.getElementById("startInput").value || state.startDate;
+  state.endDate = document.getElementById("endInput").value || state.endDate;
+  state.pax = Number(document.getElementById("paxInput").value) || 2;
+  save("dest", state.dest); save("origin", state.origin); save("startDate", state.startDate); save("endDate", state.endDate); save("pax", state.pax);
+  const m = document.getElementById("saveMsg");
+  m.textContent = "저장됐어요! 「새로 검색」을 눌러 갱신하세요.";
+  setTimeout(() => { m.textContent = ""; document.getElementById("formBox").classList.remove("open"); }, 1200);
+  renderAll();
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => t.classList.remove("show"), 1700);
+}
+document.querySelectorAll("[data-copy]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const text = btn.getAttribute("data-copy");
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("복사됨: " + text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+      showToast("복사됨: " + text);
+    }
+  });
+});
+
+});
+
+renderAll();
+</script>
+</body>
+</html>
